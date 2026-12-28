@@ -1,0 +1,9 @@
+{
+    "best_tag": "GRU-1L-Bi",
+    "best_val_micro_f1": 0.1282648047582105,
+    "config": {
+        "cell": "GRUCell",
+        "num_layers": 1,
+        "bidirectional": true
+    }
+}
