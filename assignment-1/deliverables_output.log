@@ -1,0 +1,10 @@
+======================================================================
+CS781 Assignment 1 - Deliverables Generator
+======================================================================
+
+[STEP 0] Loading data...
+  Loaded 1659083 English sentences, 1659083 Hindi sentences
+  Loaded analogy test: en=1000, hi=1000
+
+[STEP 1] Tokenizing and building vocabulary...
+  Using device: mps

@@ -1,0 +1,17 @@
+{
+  "question": "q4",
+  "smoke_test": true,
+  "optimizer": "muon",
+  "vocab_size": 512,
+  "d_model": 64,
+  "n_layers": 1,
+  "n_heads": 8,
+  "n_kv_heads": 2,
+  "d_ff": 128,
+  "max_seq_len": 64,
+  "dropout": 0.1,
+  "pos_emb_type": "sinusoidal",
+  "attention_scale": null,
+  "norm_first": false,
+  "param_count": 59968
+}

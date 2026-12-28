@@ -1,0 +1,27 @@
+# Core RAG stack
+transformers
+torch
+accelerate
+huggingface_hub
+sentence-transformers
+faiss-cpu
+pypdf
+beautifulsoup4
+requests
+
+# LangGraph agent + MCP
+langchain
+langchain-community
+langchain-huggingface
+langgraph
+langchain-mcp-adapters
+mcp
+fastmcp
+grandalf
+
+# CrewAI option
+crewai
+crewai-tools
+litellm
+flask
+nest-asyncio

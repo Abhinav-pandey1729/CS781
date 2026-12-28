@@ -1,0 +1,76 @@
+\section{Error Analysis and Discussion}
+\label{sec:analysis}
+
+\subsection{Failure modes by phase}
+
+\paragraph{Phase 1.} The dominant failure is degenerate repetition: without a repetition penalty
+the model reproduces the same citation boilerplate (\textit{``the learned counsel for the
+appellant submitted\ldots''}) for the whole 128-word budget. The second failure is fabricated
+citation detail --- reporter volumes and page numbers are generated with the right surface form
+and the wrong content. Both are consequences of a small model trained for one epoch: it has
+learnt the \emph{shape} of judicial prose without the long-range consistency needed to sustain an
+argument.
+
+\paragraph{Phase 2.} Errors are overwhelmingly boundary errors rather than label errors. Two
+patterns recur. Salutation prefixes are inconsistently included, so \textit{``The Union of
+India''} and \textit{``Union of India''} are different spans, and under strict matching the
+former scores zero. Multi-token precedents are truncated at the first sub-span when the BIO
+decoder closes an entity on an intervening appositive. Both were mitigated by explicit
+longest-span selection and by resolving overlaps before slicing the original text, but not
+eliminated: the symbolic date and case-number patterns, which cannot drift, are consistently more
+reliable than the neural tagger on those two classes.
+
+\paragraph{Phase 3.} The confusions are semantic, not lexical. Counsel-role confusion is the
+largest single source of error: rebuttal sentences frequently open with the same formula
+(\textit{``learned senior counsel submitted''}) regardless of which side is speaking, so the
+first clause carries no side information and the model must infer it from the preceding
+paragraph. \textit{RatioOfTheDecision} is systematically under-predicted by the weighted
+cross-entropy variant ($0.08$ F1 at $403$ support) because the model prefers the safer
+\textit{Fact} label for reasoning-heavy sentences. Adding the appellant/respondent lexical cues
+helps precisely because side names are a surface proxy for speaker identity.
+
+\paragraph{Phase 4.} The residual errors are judgments whose reasoning is hostile to the lower
+court but whose disposition is nonetheless dismissal on procedural grounds. A model that keys on
+verdict vocabulary sees the criticism and predicts ``allowed''. The tail override fixes the cases
+where the decree is stated explicitly and leaves the ambiguous ones to the classifier --- which is
+the correct division of labour, but it means the override cannot exceed the precision of the cue
+phrases it uses.
+
+\paragraph{Phase 5.} Recall loss on rare statutes. With a single global decision rule, statutes
+with a handful of training examples are predicted only when their lexical signature is
+unmistakable, and otherwise never appear in the output at all.
+
+\paragraph{Phase 7.} Two structural pathologies were identified. First, query cases appear in the
+candidate pool, so an unmasked similarity search places the query itself at rank~1 with
+similarity $1.0$, consuming one of the seven slots with a guaranteed false positive. Second,
+candidate cases decided after the query date can be retrieved, which is temporally inadmissible
+for a precedent-retrieval system even if the benchmark does not penalise it.
+
+\subsection{What the metrics do not measure}
+A recurring theme of the error analysis is that the official metrics are proxies. BERTScore
+rewards semantic overlap with a reference summary, so a Phase-6 output that states the
+\emph{opposite} holding (\textit{``appeal allowed''} instead of \textit{``appeal dismissed''}) can
+still score highly because nearly all of the surrounding vocabulary is shared. Strict span F1
+assigns zero to an entity that is identified correctly but offset by one character. Micro-F1@7
+weights every retrieved precedent equally, whereas \textit{stare decisis} makes a constitutional
+bench's holding binding and a coordinate bench's persuasive. None of this argues for ignoring the
+metrics --- they are the only reproducible signal available --- but it does mean a system that
+optimises them should not be deployed without a legal review layer.
+
+\subsection{Discussion: what actually moved the numbers}
+Across all seven phases, the interventions that produced the largest measurable gains were not
+architectural.
+\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item \textbf{Reading the right part of the document.} Head/tail windowing plus tail cue rules
+      was worth about $+0.034$ Macro-F1 in Phase 4 --- more than any classifier swap tested.
+\item \textbf{Modelling sequence instead of isolated items.} Adding a BiLSTM over sentence
+      embeddings was worth $+0.02$ Macro-F1 in Phase 3, and it cost almost nothing in compute.
+\item \textbf{Moderating the loss.} The difference between a $0.30$ and a $0.16$ Macro-F1 in
+      Phase 3 was a set of hand-tuned class multipliers, not a model change. Over-correcting for
+      imbalance is a failure mode in its own right.
+\item \textbf{Correct offset plumbing.} In Phase 2, a single character of drift converts a
+      correct prediction into a zero. The offset decoder mattered more than the tagger.
+\end{enumerate}
+Conversely, two things that should have helped did not: increasing encoder context to 1{,}024 or
+2{,}048 tokens in Phase 4 (the extra text was procedural history), and aggressively boosting rare
+classes in Phase 3 (it destroyed the head of the distribution).

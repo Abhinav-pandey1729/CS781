@@ -1,0 +1,13 @@
+{
+  "question": "q5",
+  "smoke_test": true,
+  "vocab_size": 512,
+  "d_model": 64,
+  "n_layers": 1,
+  "n_heads": 8,
+  "d_ff": 128,
+  "max_seq_len": 64,
+  "dropout": 0.1,
+  "norm_first": false,
+  "param_count": 66368
+}

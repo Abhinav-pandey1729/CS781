@@ -1,0 +1,114 @@
+\section{Approach and Model Evolution}
+\label{sec:method}
+
+\subsection{Phase 1: the foundation model}
+
+\paragraph{Base architecture.} The primary model is a decoder-only Transformer in the GPT-2
+family but trained entirely from scratch on the legal mix. It uses 12 layers, $d_{\text{model}}=768$,
+12 attention heads ($d_k=64$) and a context window of 512 tokens, with a byte-level BPE
+vocabulary of 32{,}000 and an untied output head of the same width as the embedding, giving
+roughly 110M parameters --- comfortably inside the 50M--300M band while leaving headroom for
+longer-context variants. Pre-layer-normalisation, GELU feed-forward blocks of width 3072 and
+learned absolute position embeddings were used, i.e.\ the standard pre-LN recipe, because at this
+scale the exotic alternatives (RoPE, RMSNorm, SwiGLU) could not be validated without spending the
+entire compute budget on ablations.
+
+\paragraph{Required architecture exploration.} The brief requires four \emph{substantially}
+different architectures, explicitly excluding hyperparameter variants of one design. The
+\texttt{phase1/} code base therefore implements four architectures behind one interface, sharing
+only primitive layers (RMSNorm, rotary position embeddings, SwiGLU) so that the differences are
+topological rather than cosmetic:
+
+\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item \textbf{Dense (\texttt{dense}).} Decoder-only Transformer, pre-RMSNorm, RoPE, SwiGLU
+      feed-forward, full causal attention. 8 layers, $d=640$, 8 heads, $\approx$60M parameters.
+      This is the reference design.
+\item \textbf{Encoder--decoder (\texttt{encdec}).} A bidirectional encoder reads the prompt and a
+      causal decoder cross-attends to it. Different \emph{attention topology}: the prompt is
+      encoded without a causal mask, and generation attends to that encoding through a second
+      attention block per decoder layer. 6+6 layers, $\approx$89M parameters.
+\item \textbf{Linear attention (\texttt{linear}).} Causal attention replaced by a kernelised
+      ($\mathrm{elu}+1$) feature-map linear attention with cumulative key--value sums, giving
+      $O(n)$ rather than $O(n^2)$ sequence mixing. Different \emph{mixing mechanism};
+      $\approx$60M parameters.
+\item \textbf{Convolution--attention hybrid (\texttt{hybrid}).} Alternating depthwise causal
+      convolution blocks (local mixing, kernel 4) with full attention blocks (global mixing),
+      one convolution block every second layer. $\approx$55M parameters.
+\end{enumerate}
+
+Each architecture is described by a YAML configuration, is trained by a single loop that
+checkpoints \texttt{best.pt}/\texttt{last.pt} by validation perplexity, and is packaged by the
+same submission validator, so the comparison is controlled: same corpus, same tokeniser, same
+optimiser settings, different architecture only.
+
+\paragraph{Training.} The model was trained for one epoch over the 400M-token subset with an
+effective batch of 64 (batch 16 $\times$ gradient accumulation 4), AdamW at a peak learning rate
+of $3\times10^{-4}$ with 1{,}000 linear warm-up steps and cosine decay, weight decay 0.01 and
+mixed precision. A 512-token block size was chosen because it is the largest window that keeps
+throughput acceptable on a T4 while still covering a full statutory provision or a complete
+paragraph of judicial reasoning.
+
+\paragraph{Decoding.} Greedy decoding produced degenerate loops of statutory boilerplate within
+about sixty tokens. Two fixes were applied: nucleus sampling ($T=0.8$, top-$p=0.9$, top-$k=50$)
+and a repetition penalty (1.1) with an explicit 128-word truncation of the output, so the
+submitted continuation is exactly the required length and never contains the prompt.
+
+\subsection{Phases 2--7: transfer from the foundation model}
+
+\paragraph{Phase 2 --- Legal NER.} Two families of taggers were built on top of the Phase-1
+artifact. The first casts NER as token classification over the foundation checkpoint
+(\texttt{GPT2ForTokenClassification} loaded from the Phase-1 save directory, 256-token windows,
+lr $3\times10^{-5}$, 5 epochs, 25 BIO tags). The second is a word-level bidirectional LSTM tagger
+(embedding 128, hidden 128, 2 layers, dropout 0.3, 128-token chunks, AdamW lr $2\times10^{-3}$,
+20 epochs) trained from scratch, which was also the vehicle for a from-scratch LLaMA-style
+token classifier (RMSNorm + RoPE + SwiGLU attention stack, 12 epochs) and a random-initialised
+GPT-2 token classifier. A fifth, purely symbolic variant mines an entity lexicon from the
+fold-1 and fold-2 gold annotations and applies regular expressions for dates, case numbers,
+courts, statutes and the adversarial ``\textsc{versus}'' party cue. All variants share the
+offset-decoding and overlap-resolution code described in §\ref{sec:data}.
+
+\paragraph{Phase 3 --- Rhetorical roles.} The first attempt treated the task as independent
+sentence classification with mean-pooled sentence embeddings and a linear head. This ignores
+discourse: roles persist across neighbouring sentences, so a model that never sees sentence $i-1$
+when labelling sentence $i$ throws away the strongest available signal. The subsequent variants
+therefore operate on \emph{sequences} of 64 sentences: each sentence is encoded independently,
+the resulting vector sequence is passed through a 2-layer BiLSTM (hidden 256), and a linear
+classifier emits one label per position. Two extensions followed: a weighted cross-entropy tuned
+for macro-F1, and a feature-injection variant that concatenates five hand-crafted lexical cues
+per sentence --- counts of statute markers, precedent markers, ruling verbs, appellant-side
+nouns and respondent-side nouns --- to the 768-dimensional embedding before the BiLSTM. A CRF
+layer over the sentence sequence was also trained to model legal transition dynamics explicitly.
+
+\paragraph{Phase 4 --- Judgment prediction.} The evolution was driven by one question: where is
+the decision? Four families were tried in order: (i) sparse lexical baselines (TF-IDF with
+logistic regression, a linear SVM and a gradient-boosted tree model) on whole documents; (ii) the
+same lexical pipeline on head--tail windows plus hand-written verdict-cue rules over the final
+200--300 words; (iii) encoder fine-tuning on tail-only, head+tail and token-exact head+tail
+windows, with class-weighted and focal losses; and (iv) a long-context encoder at 1{,}024 and
+2{,}048 tokens. The winning configuration combines a subword-level TF-IDF representation
+(1--3-grams over the head/tail window) classified by a balanced linear SVM, followed by a
+rule-based tail override: if the final 300 words contain an explicit dismissal marker the
+prediction is forced to 0, and if they contain an allowance marker it is forced to 1.
+
+\paragraph{Phase 5 --- Statute identification.} Multi-label classification over 100 statute
+identifiers, using a multi-label binariser with a fixed class list, sublinear TF-IDF
+(1--2-grams, 40k features) and an independent one-vs-rest linear SVM per statute with balanced
+class weights, which compensates for the power-law distribution of statute frequency without
+requiring per-label thresholds.
+
+\paragraph{Phase 6 --- Abstractive summarisation.} The pipeline fine-tunes the top four decoder
+layers of the Phase-1 model --- the remainder of the stack is frozen, which keeps the update
+inside free-tier memory and preserves the legal vocabulary learnt in pretraining --- and
+conditions generation on a section-aware lead--tail window (1{,}024 leading tokens plus the 512
+terminal tokens), so that both the procedural facts and the operative holding are in context.
+Generation uses nucleus sampling with a repetition penalty of 1.22 and a length-control penalty
+to produce concise headnote-style summaries. Six variants were packaged, differing in the number
+of tuned layers, the window composition and the decoding controls.
+
+\paragraph{Phase 7 --- Prior case retrieval.} Seven retrieval configurations were built and
+submitted: full-text sublinear TF-IDF with cosine similarity; a dense bi-encoder over truncated
+text; Okapi BM25 over a stop-word-filtered token stream; a hybrid that fuses BM25 and dense
+rankings by reciprocal rank fusion over head--tail windows; a cross-encoder re-ranker applied to
+the top 40 fused candidates; a compressed-index variant; and a corrected hybrid configuration.
+All variants return exactly seven unique candidate IDs drawn from the corresponding candidate
+pool, ordered by descending score.

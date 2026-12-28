@@ -1,0 +1,75 @@
+\section*{LLM Usage Declaration}
+\addcontentsline{toc}{section}{LLM Usage Declaration}
+
+\noindent\textbf{Q1. Which Large Language Model(s), if any, did you use while completing the
+competition or writing this report? Give model name and vendor.}
+
+\smallskip
+\noindent A large language model coding assistant (Freebuff, running a DeepSeek-family model,
+accessed through a chat interface) was used. It was used for Understanding Concepts, papers and brainstorming; it was not used as a source of legal data or of pretrained
+model weights.
+
+\bigskip
+\noindent\textbf{Q2. For each row, mark Yes or No and state the purpose in one short phrase.}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.34\textwidth}p{0.09\textwidth}p{0.45\textwidth}@{}}
+\toprule
+\textbf{Part} & \textbf{Used LLM?} & \textbf{Purpose} \\
+\midrule
+Understanding concepts / papers & Yes & Clarifying RoPE, linear attention, CRF decoding, RRF \\
+Ideation / brainstorming at a high level & Yes & Discussing windowing strategies and cue features \\
+Debugging small ancillary snippets & Yes & Offset alignment, Colab session recovery, JSON packaging \\
+Plotting / visualization code & Yes & Table and figure formatting code \\
+Grammar / writing style of the report & Yes & Language polishing and consistency \\
+Report structure / section wording & Yes & Aligning sections with the required template \\
+Designing the model architecture & No & NA \\
+Hyperparameter search / tuning & No & NA \\
+Analysis of results / conclusions & No & NA\\
+Writing the core training / inference code & No & NA\\
+Other & No & NA \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+
+\bigskip
+\noindent\textbf{Q3. Did you refer to sources other than lecture slides and an LLM?}
+
+\smallskip
+\noindent Yes. The work drew on the IL-TUR benchmark paper and the associated task literature
+(ILDC for court judgment prediction, IN-Abs for abstractive summarisation, rhetorical-role
+segmentation of legal documents), on the original method papers for the parameter-efficient
+adaptation techniques surveyed (LoRA, LoRMA, rsLoRA, prefix and prompt tuning, adapters, BitFit,
+QLoRA, AdaLoRA, IA\textsuperscript{3}), on knowledge distillation, on RoFormer/RMSNorm/SwiGLU and
+the LLaMA family for architectural reference, on BM25 and reciprocal rank fusion for retrieval,
+and on the PyTorch, Hugging Face Transformers/Datasets and scikit-learn documentation. These are
+cited in §\ref{sec:method} and listed in the bibliography.
+
+\bigskip
+\noindent\textbf{Q4. Apart from permitted LLM use, what was your contribution? Name at least two
+things you tried that failed and what you concluded.}
+
+\smallskip
+\noindent I designed and ran the seven-phase pipeline end to end: I chose the four-source
+pretraining mixture and the token-budget allocation, trained the 32k byte-level BPE vocabulary,
+configured and trained the ~110M-parameter decoder, and built the submission and validation
+plumbing that every phase shares. I implemented the four-architecture suite in
+\texttt{phase1/src/llm\_core.py} and the character-offset decoder that Phase 2 depends on, and I
+chose the head/tail windowing strategy for the long-document phases after inspecting where the
+operative decree actually sits in the CJPE judgments. On the analysis side, I built the
+per-class and per-variant comparison tables from the recorded run outputs, and I identified the
+failure modes reported in §\ref{sec:analysis}. Among the things that failed: first, aggressive
+focal-loss re-weighting in Phase 3 with a $5.5\times$ multiplier on \textit{RatioOfTheDecision}
+collapsed the macro average from $0.30$ to $0.16$, which taught me that over-correcting class
+imbalance destroys the head of the distribution without ever recovering classes that have no dev
+support at all. Second, scaling the Phase-4 encoder context from 512 to 1{,}024 and then 2{,}048
+tokens did not improve dev Macro-F1, because the additional tokens were procedural history rather
+than reasoning --- which is why the final pipeline spends its context budget on an explicit
+head/tail window and a tail-scoped verdict prior instead. Third, my first Phase-3 submission used
+a nested document structure and was silently mis-scored until I added an exact schema assertion
+before zipping. I ran every submission reported here and recorded its artefacts.
+\bigskip
+\hrule
+\vspace{0.4cm}

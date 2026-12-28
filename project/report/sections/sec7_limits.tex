@@ -1,0 +1,92 @@
+\section{Limitations, Deviations from the Protocol, and Next Steps}
+\label{sec:limits}
+
+This section is written deliberately plainly. A report that claims compliance it does not have is
+worthless at viva, and the grading criteria explicitly reward demonstrated experimentation over a
+polished narrative. The deviations below are therefore stated as facts, with their consequences.
+
+\subsection{Deviations from the prescribed protocol}
+
+\paragraph{Externally pretrained encoders in Phases 3, 4 and 7.} The phase rules require every
+experiment to start from the Phase-1 model, and forbid any other pretrained language model or
+weights. The exploratory branches of three phases used off-the-shelf encoders:
+\texttt{nlpaueb/legal-bert-base-uncased} and \texttt{law-ai/InLegalBERT} as sentence and document
+encoders in Phases 3 and 4, \texttt{distilroberta-base} and \texttt{allenai/longformer-base-4096}
+as Phase-4 ablations, and a sentence-embedding bi-encoder in Phase 7. These were used because the
+from-scratch decoder, trained for a single epoch, was a weak encoder for sentence-level
+classification, and the legal-domain encoders were the fastest available way to establish whether
+the dataset or the model was the limiting factor. That reasoning explains the choice; it does not
+make it compliant. The conforming subset of the work is the Phase-1 foundation model, the Phase-2
+taggers built on it, and the Phase-5 and Phase-7 lexical pipelines; the encoder-based Phase-3 and
+Phase-4 variants should be regarded as diagnostic experiments whose numbers are not claimed as a
+validated submission result.
+
+\paragraph{Absence of the compulsory LoRMA experiment.} Low-rank multiplicative adaptation
+(LoRMA) is mandatory in Phases 2--7. It is not implemented anywhere in this code base. The
+parameter-efficient adaptation experiments that were run are layer-freezing (Phases 3 and 6) and
+class-weighted or focal re-weighting of the loss, neither of which is a low-rank adaptation method.
+This is the most significant gap in the submission, and closing it is a matter of implementing
+$W = W_0 \odot (I + \tfrac{\alpha}{r}BA)$ on the $W_q,W_v$ projections and re-running the
+Phase-2 and Phase-4 heads --- bounded work, but not done here.
+
+\paragraph{Absence of the compulsory knowledge-distillation experiment.} Distillation is
+mandatory in every phase from 2 onwards and is likewise absent. The student/teacher compression
+studies that the brief asks for were not carried out, so no claim is made about whether a compact
+student retains task performance.
+
+\paragraph{Phase 5 submission count.} Four variants were packaged, against a minimum of six. The
+variants that exist are methodologically distinct (unigram versus bigram TF-IDF with different
+regularisation, and two operating points) but four is still below the floor.
+
+\paragraph{No per-statute threshold calibration (Phase 5).} Predictions are produced by a fixed
+decision rule per label. Tuning an independent threshold $\tau_c$ per statute on the development
+split is the standard remedy for the long tail identified in §\ref{sec:analysis} and was not
+implemented, which is a large part of why Macro-F1 sits at $0.37$.
+
+\paragraph{No self-match masking (Phase 7).} The retrieval pipelines rank the full candidate pool
+without excluding the query case itself. Since every query is present in the pool, one of the
+seven returned slots is systematically wasted. This is a one-line fix with a large expected
+effect and it was diagnosed too late in the window to re-submit.
+
+\paragraph{Incomplete evaluation coverage.} Four phases have no locally recorded primary metric.
+For Phase 2 the fold-3 annotations are private and no held-out re-split was constructed; for
+Phases 1 and 6 the reference continuations and summaries are private and a synthetic dev split
+was scripted but its scores were not recorded; for Phase 7 the phase was driven by leaderboard
+feedback alone. The consequence is that the analysis in §\ref{sec:analysis} leans on Phases 3, 4
+and 5, where genuine per-class numbers exist.
+
+\subsection{Methodological limitations}
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+\item \textbf{One epoch of pretraining.} The foundation model saw the 400M-token mixture once.
+      The loss curve had not flattened when the session budget ran out, so the model is
+      under-trained rather than over-fitted. A second and third pass, or a smaller and denser
+      corpus, would very likely improve Phase 1 and every downstream transfer.
+\item \textbf{The data mixture was reasoned, not ablated.} The 56/34/7/3 split of High Courts,
+      Tribunals, Supreme Court and Acts was chosen from volume and stylistic-diversity
+      arguments. No controlled comparison of mixtures was completed, so the claim that statutory
+      exposure helps Phase 5 and 6 remains a hypothesis.
+\item \textbf{Fixed 512-token context.} Legal reasoning routinely spans thousands of tokens;
+      the dense representations truncate or window, and the windowing is a heuristic rather than
+      a learned selection.
+\item \textbf{No human legal evaluation.} Summaries and entity spans were never reviewed by a
+      lawyer, so nothing here speaks to substantive legal correctness beyond metric agreement.
+\item \textbf{Task heads are isolated.} Entities extracted in Phase 2 and roles predicted in
+      Phase 3 are never fed into the Phase-4 classifier, although rhetorical-role tags are
+      exactly the kind of structural feature that should help find the ratio decidendi.
+\end{itemize}
+
+\subsection{Next steps with more time or compute}
+\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Implement LoRMA and rsLoRA on the Phase-1 checkpoint and re-run Phases 2 and 4 on the
+      conforming backbone, retiring the external encoders entirely.
+\item Distil the 12-layer model into a 4-layer student and measure the retention of Phase-2 and
+      Phase-4 performance per parameter.
+\item Calibrate independent per-statute thresholds in Phase 5; this is the highest
+      expected-value change of any item on this list.
+\item Add self-match masking and a temporal admissibility filter to Phase 7, then re-fuse
+      BM25, TF-IDF and dense rankings with tuned RRF weights.
+\item Continue pretraining for several epochs with a cosine schedule over a corpus re-balanced
+      towards Acts and Tribunals, and ablate the mixture properly.
+\item Replace heuristic windowing with a learned section selector trained on the Phase-3 role
+      predictions, closing the loop between document structure and judgment prediction.
+\end{enumerate}

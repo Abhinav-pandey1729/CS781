@@ -1,0 +1,48 @@
+{
+  "per_config_results": [
+    {
+      "attention_type": "mha",
+      "n_kv_heads": 8,
+      "kv_latent_dim": null,
+      "params": 66112,
+      "kv_projection_params": 8192,
+      "held_out_ppl": 6.668091686318494e+21,
+      "dialogue_ppl": 1.1769618849981121e+22,
+      "narration_ppl": 1.566564522655868e+21,
+      "kv_cache_bytes_per_token": 512
+    },
+    {
+      "attention_type": "gqa",
+      "n_kv_heads": 2,
+      "kv_latent_dim": null,
+      "params": 59968,
+      "kv_projection_params": 2048,
+      "held_out_ppl": 1.4585113852790684e+21,
+      "dialogue_ppl": 2.2912322156394502e+21,
+      "narration_ppl": 6.25790554918687e+20,
+      "kv_cache_bytes_per_token": 128
+    },
+    {
+      "attention_type": "mqa",
+      "n_kv_heads": 1,
+      "kv_latent_dim": null,
+      "params": 58944,
+      "kv_projection_params": 1024,
+      "held_out_ppl": 3.03283128069589e+21,
+      "dialogue_ppl": 4.2932446223366215e+21,
+      "narration_ppl": 1.7724179390551585e+21,
+      "kv_cache_bytes_per_token": 64
+    },
+    {
+      "attention_type": "mla",
+      "n_kv_heads": null,
+      "kv_latent_dim": 16,
+      "params": 60992,
+      "kv_projection_params": 3072,
+      "held_out_ppl": 1.1878041709016835e+22,
+      "dialogue_ppl": 2.022013803131432e+22,
+      "narration_ppl": 3.535945386719354e+21,
+      "kv_cache_bytes_per_token": 64
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction and Problem Description}{1}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.1}Motivation}{1}{subsection.1.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.2}The seven tasks}{2}{subsection.1.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces The seven capstone phases and their official scoring contracts.}}{2}{table.caption.1}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{tab:phases}{{1}{2}{The seven capstone phases and their official scoring contracts}{table.caption.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.3}Operating constraints shaping the design}{2}{subsection.1.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.4}Research questions}{2}{subsection.1.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.5}Scope statement}{3}{subsection.1.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Data Analysis and Preprocessing}{3}{section.2}\protected@file@percent }
+\newlabel{sec:data}{{2}{3}{Data Analysis and Preprocessing}{section.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Sources and official splits}{3}{subsection.2.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Partitions and observed scale per phase. Counts are those printed by the pipeline at run time, not nominal figures from the brief.}}{3}{table.caption.2}\protected@file@percent }
+\newlabel{tab:splits}{{2}{3}{Partitions and observed scale per phase. Counts are those printed by the pipeline at run time, not nominal figures from the brief}{table.caption.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Corpus statistics that changed the design}{3}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{The four pretraining sources are not interchangeable.}{3}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Long judgments place the operative decree at the tail.}{4}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Label mass is concentrated in a handful of classes.}{4}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Preprocessing decisions}{4}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Tokenizer (Phase 1).}{4}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Character-offset alignment (Phase 2).}{4}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Sentence integrity (Phase 3).}{4}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Long-document windowing (Phases 4 and 6).}{4}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Candidate-pool handling (Phase 7).}{4}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Approach and Model Evolution}{5}{section.3}\protected@file@percent }
+\newlabel{sec:method}{{3}{5}{Approach and Model Evolution}{section.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Phase 1: the foundation model}{5}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Base architecture.}{5}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Required architecture exploration.}{5}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Training.}{5}{Item.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Decoding.}{5}{Item.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Phases 2--7: transfer from the foundation model}{6}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Phase 2 --- Legal NER.}{6}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Phase 3 --- Rhetorical roles.}{6}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Phase 4 --- Judgment prediction.}{6}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Phase 5 --- Statute identification.}{6}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Phase 6 --- Abstractive summarisation.}{6}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Phase 7 --- Prior case retrieval.}{7}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Experiments and Implementation Details}{7}{section.4}\protected@file@percent }
+\newlabel{sec:exp}{{4}{7}{Experiments and Implementation Details}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Compute and training protocol}{7}{subsection.4.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Best-performing configuration per phase. Phases 6 and 7 use fine-tuning and rank-fusion respectively rather than a trained classifier head; entries left blank are not applicable to the fitted-in-one-pass lexical models.}}{7}{table.caption.3}\protected@file@percent }
+\newlabel{tab:hparams}{{3}{7}{Best-performing configuration per phase. Phases 6 and 7 use fine-tuning and rank-fusion respectively rather than a trained classifier head; entries left blank are not applicable to the fitted-in-one-pass lexical models}{table.caption.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Local evaluation protocol}{7}{subsection.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Controlled comparisons}{7}{subsection.4.3}\protected@file@percent }
+\newlabel{sec:ablations}{{4.3}{7}{Controlled comparisons}{subsection.4.3}{}}
+\@writefile{toc}{\contentsline {paragraph}{Head/tail window versus whole-document truncation (Phase 4).}{7}{subsection.4.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Independent sentence classification versus discourse sequence modelling (Phase 3).}{8}{subsection.4.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Focal loss versus weighted cross-entropy (Phase 3).}{8}{subsection.4.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Lexical versus dense retrieval (Phase 7).}{8}{subsection.4.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Submission discipline}{8}{subsection.4.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}Results}{8}{section.5}\protected@file@percent }
+\newlabel{sec:results}{{5}{8}{Results}{section.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Summary across phases}{8}{subsection.5.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Best locally measured development score per phase alongside the official Codabench score. Local and official numbers are not directly comparable and are kept separate.}}{9}{table.caption.4}\protected@file@percent }
+\newlabel{tab:summary}{{4}{9}{Best locally measured development score per phase alongside the official Codabench score. Local and official numbers are not directly comparable and are kept separate}{table.caption.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Phase 3: rhetorical roles}{9}{subsection.5.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Phase 4: judgment prediction}{9}{subsection.5.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Phase 3 dev per-class F1 (2{,}142 sentences) for the four main variants. Bold marks the best variant per row. \textit  {Dissent} and \textit  {PrecedentOverruled} have no dev support at all, so they can neither be learnt nor measured on this split.}}{10}{table.caption.5}\protected@file@percent }
+\newlabel{tab:p3}{{5}{10}{Phase 3 dev per-class F1 (2{,}142 sentences) for the four main variants. Bold marks the best variant per row. \textit {Dissent} and \textit {PrecedentOverruled} have no dev support at all, so they can neither be learnt nor measured on this split}{table.caption.5}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Phase 4 development Macro-F1 for the variants where a local number was recorded (994-case dev split where the extra instance expansion applies).}}{10}{table.caption.6}\protected@file@percent }
+\newlabel{tab:p4}{{6}{10}{Phase 4 development Macro-F1 for the variants where a local number was recorded (994-case dev split where the extra instance expansion applies)}{table.caption.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}Phase 5: statute identification}{10}{subsection.5.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6}Error Analysis and Discussion}{10}{section.6}\protected@file@percent }
+\newlabel{sec:analysis}{{6}{10}{Error Analysis and Discussion}{section.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.1}Failure modes by phase}{10}{subsection.6.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Phase 1.}{10}{subsection.6.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Phase 2.}{11}{subsection.6.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Phase 3.}{11}{subsection.6.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Phase 4.}{11}{subsection.6.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Phase 5.}{11}{subsection.6.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Phase 7.}{11}{subsection.6.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.2}What the metrics do not measure}{11}{subsection.6.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.3}Discussion: what actually moved the numbers}{11}{subsection.6.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}Limitations, Deviations from the Protocol, and Next Steps}{12}{section.7}\protected@file@percent }
+\newlabel{sec:limits}{{7}{12}{Limitations, Deviations from the Protocol, and Next Steps}{section.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.1}Deviations from the prescribed protocol}{12}{subsection.7.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Externally pretrained encoders in Phases 3, 4 and 7.}{12}{subsection.7.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Absence of the compulsory LoRMA experiment.}{12}{subsection.7.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Absence of the compulsory knowledge-distillation experiment.}{12}{subsection.7.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Phase 5 submission count.}{13}{subsection.7.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{No per-statute threshold calibration (Phase 5).}{13}{subsection.7.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{No self-match masking (Phase 7).}{13}{subsection.7.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Incomplete evaluation coverage.}{13}{subsection.7.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.2}Methodological limitations}{13}{subsection.7.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.3}Next steps with more time or compute}{13}{subsection.7.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {8}Conclusion}{14}{section.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{LLM Usage Declaration}{14}{section.8}\protected@file@percent }
+\bibcite{iltur}{1}
+\bibcite{bertscore}{2}
+\bibcite{rouge}{3}
+\bibcite{ildc}{4}
+\bibcite{inabs}{5}
+\bibcite{rr}{6}
+\bibcite{lora}{7}
+\bibcite{lorma}{8}
+\bibcite{rslora}{9}
+\bibcite{prefix}{10}
+\bibcite{prompt}{11}
+\bibcite{houlsby}{12}
+\bibcite{adapterfusion}{13}
+\bibcite{bitfit}{14}
+\bibcite{qlora}{15}
+\bibcite{adalora}{16}
+\bibcite{ia3}{17}
+\bibcite{kd}{18}
+\bibcite{roformer}{19}
+\bibcite{rmsnorm}{20}
+\bibcite{swiglu}{21}
+\bibcite{llama}{22}
+\bibcite{gpt2}{23}
+\bibcite{linearattn}{24}
+\bibcite{legalbert}{25}
+\bibcite{inlegalbert}{26}
+\bibcite{bm25}{27}
+\bibcite{rrf}{28}
+\bibcite{crf}{29}
+\bibcite{lstm}{30}
+\gdef \@abspage@last{17}

@@ -1,0 +1,11 @@
+torch>=2.2
+tokenizers>=0.15
+datasets>=2.18
+transformers>=4.40
+PyYAML>=6.0
+ijson>=3.2
+
+# local evaluation (optional)
+bert-score>=0.3.13
+rouge-score>=0.1.2
+sacrebleu>=2.4

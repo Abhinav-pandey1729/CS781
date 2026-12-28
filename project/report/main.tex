@@ -1,0 +1,87 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\emergencystretch}{3em}
+\setlength{\parskip}{2pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+
+% ---------------------------------------------------------------
+% Values to confirm before submission
+% ---------------------------------------------------------------
+\newcommand{\studentname}{Abhinav Kumar Pandey}
+\newcommand{\rollno}{230040}
+\newcommand{\studentemail}{abhikp23@iitk.ac.in}
+\newcommand{\repo}{\url{https://github.com/Abhinav-pandey1729/CS781-LLM-Project}}
+
+% Official Codabench best score per phase (from the leaderboard export)
+\newcommand{\cbPone}{0.7697}
+\newcommand{\cbPtwo}{0.1859}
+\newcommand{\cbPthree}{0.3954}
+\newcommand{\cbPfour}{0.7419}
+\newcommand{\cbPfive}{0.3976}
+\newcommand{\cbPsix}{0.8074}
+\newcommand{\cbPseven}{0.3828}
+
+\title{\vspace{-1.2cm}\textbf{CS781 Capstone Project:\\In-House Legal Intelligence System}}
+\author{ \studentname \\ Roll Number: \rollno \\ \studentemail \\ Indian Institute of Technology Kanpur (IIT Kanpur) \\[2pt] Public GitHub Repository: \\ \repo }
+\date{November 9, 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\vspace{-0.4cm}
+
+\begin{abstract}
+\noindent
+Confidentiality, legal privilege and data-sovereignty obligations prevent law firms and judicial
+registries from sending client material to third-party API-gated language models. This capstone
+builds a self-hosted legal NLP stack: a compact legal language model trained from scratch on the
+course corpus, and six downstream capabilities transferred from it --- legal named entity
+recognition, rhetorical-role prediction, court-judgment prediction, statute identification,
+abstractive summarisation and prior-case retrieval. The foundation model is a 12-layer,
+768-dimensional decoder-only Transformer (about 110M parameters, inside the mandated
+50M--300M band) with a purpose-trained 32k byte-level BPE vocabulary, pretrained on a
+400M-token multi-source mixture of High Court judgments, tribunals, Supreme Court judgments
+and statutory Acts. All seven phases were packaged in the single \texttt{prediction.json}
+submission format and evaluated on Codabench. The work reports, with equal weight, what
+succeeded and what failed: sentence-level context (a BiLSTM over sentence embeddings) and
+hand-crafted legal cue features were the decisive components in rhetorical-role prediction
+(0.34 dev Macro-F1, up from 0.30 for a plain sentence classifier), a head/tail document
+representation combined with lexical verdict cues was decisive for judgment prediction
+(0.71 dev Macro-F1), and sublinear TF-IDF with balanced one-vs-rest linear models was a
+surprisingly strong multi-label statute baseline (0.37 dev Macro-F1). We also document, without
+embellishment, where the implementation deviated from the prescribed protocol --- most
+importantly the use of externally pretrained encoders in the exploratory branches of
+Phases~3, 4 and 7, and the absence of the compulsory LoRMA and knowledge-distillation
+experiments --- and we analyse why those deviations were made and what would be required to
+remove them.
+\end{abstract}
+
+\vspace{0.2cm}
+\hrule
+\vspace{0.3cm}
+
+\input{sections/sec1_intro}
+\input{sections/sec2_data}
+\input{sections/sec3_method}
+\input{sections/sec4_experiments}
+\input{sections/sec5_results}
+\input{sections/sec6_analysis}
+\input{sections/sec7_limits}
+\input{sections/sec8_conclusion}
+\input{sections/sec9_llm}
+\input{sections/sec10_refs}
+
+\end{document}

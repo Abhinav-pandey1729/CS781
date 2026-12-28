@@ -1,0 +1,35 @@
+\section{Conclusion}
+
+This capstone set out to answer a practical question for a law firm: can a compact, self-hosted
+legal language model, trained from scratch on a modest corpus inside free-tier compute, support
+the set of capabilities a legal team actually needs? The answer from seven phases of work is
+qualified but positive.
+
+The foundation model is a 12-layer, 768-dimensional decoder-only Transformer of roughly 110M
+parameters with a purpose-trained 32k byte-level BPE vocabulary, pretrained on a 400M-token
+mixture weighted towards High Court and Tribunal text. It satisfies the parameter band and the
+from-scratch constraint, and it produces fluent legal continuations of the required length under
+nucleus sampling with a repetition penalty. Four substantially different architectures --- dense
+decoder, encoder--decoder, linear-attention decoder and convolution--attention hybrid --- were
+implemented behind a common interface precisely so that the architecture comparison required by
+the brief is a controlled one.
+
+The transfer results are uneven, and the pattern in that unevenness is the most useful finding.
+Where the task is dominated by surface legal vocabulary and document position --- statute
+identification, retrieval, judgment prediction --- classical sparse representations over the
+right slice of the document are strong, and remain strong after much heavier models are tried.
+Where the task requires discourse understanding --- rhetorical roles --- the decisive components
+were the sequential model over sentence embeddings and a handful of hand-crafted cues naming the
+parties, not additional encoder capacity. And where imbalance is severe, the loss function was
+the highest-leverage knob in the entire project: a $0.30$ Macro-F1 model and a $0.16$ Macro-F1
+model in Phase 3 differed only in how aggressively rare classes were re-weighted.
+
+Three failures are reported without mitigation. The compulsory LoRMA and knowledge-distillation
+experiments were not implemented; several exploratory branches in Phases 3, 4 and 7 used
+externally pretrained encoders, which the rules forbid for the foundation model and for these
+phases; and Phase 5 was submitted four times against a floor of six. Each of these is bounded,
+identifiable work rather than a dead end, and §\ref{sec:limits} sets out what closing them
+requires. The honest summary is that the system is a working, reproducible and partly conforming
+prototype whose most valuable output is a clear map of which levers matter --- document
+position, discourse context, and loss calibration --- and which do not, namely additional context
+length and aggressive class boosting.

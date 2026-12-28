@@ -1,0 +1,96 @@
+\section{Data Analysis and Preprocessing}
+\label{sec:data}
+
+\subsection{Sources and official splits}
+All training, validation and test data came from the official release,
+\texttt{Exploration-Lab/\allowbreak CS-781-Capstone}, fetched through the Hugging Face Hub API by explicit
+file path so that the exact upstream artefact used for each run is recorded in the notebook.
+No external legal corpus, scraper output or additional judgment was used. Table~\ref{tab:splits}
+lists the partitions actually exercised by the code.
+
+\begin{table}[h]
+\centering
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}clll@{}}
+\toprule
+\textbf{Phase} & \textbf{Domain} & \textbf{Splits used} & \textbf{Observed scale} \\
+\midrule
+1 & Multi-source pretraining & 4 train sources, test prompts & 400M-token subset; 512-word prompts \\
+2 & Indian judgments (L-NER) & fold1 + fold2 train, fold3 test & 12 entity classes, 25 BIO tags \\
+3 & Corporate Law + IT & CL/IT train and dev, CL/IT test & 2{,}142 dev sentences \\
+4 & ILDC judgments & train, dev, test & 1{,}517 test cases \\
+5 & Statute identification & train, dev, test & 100 statute classes, 13{,}019 test docs \\
+6 & Supreme Court summaries & train, test & 6 packaged submission variants \\
+7 & Prior case retrieval & test queries + candidates & 237 queries, 1{,}727 candidates \\
+\bottomrule
+\end{tabular}}
+\caption{Partitions and observed scale per phase. Counts are those printed by the pipeline at
+run time, not nominal figures from the brief.}
+\label{tab:splits}
+\end{table}
+
+\subsection{Corpus statistics that changed the design}
+Three quantitative observations redirected the work.
+
+\paragraph{The four pretraining sources are not interchangeable.}
+The intended mixture had to be chosen before any GPU time was spent. The extraction script
+allocates the 400M-token budget as $0.56$ High Courts ($\approx$224M tokens), $0.34$ Tribunals
+($\approx$136M), $0.07$ Supreme Court ($\approx$28M) and $0.03$ Acts ($\approx$12M). Two
+considerations drove this: High Court and Tribunal text dominates the available volume, and the
+statutory Acts are stylistically the most distant source, so they are included at a rate that
+injects legislative vocabulary without swamping the judicial register. A corpus dominated by
+appellate prose alone was judged likely to under-represent statutory phrasing --- which is
+exactly what Phases 5 and 6 need --- but this remains an assumption supported by design
+reasoning rather than by a completed ablation (Section~\ref{sec:limits}).
+
+\paragraph{Long judgments place the operative decree at the tail.}
+Judgments in the CJPE split place the operative decree at the end. This was exploited directly:
+rather than truncating to the first 512 tokens (which discards the decree), the Phase-4 pipelines
+extract a head--tail window and, in the strongest variants, scan only the final 200--300 words for
+verdict cues. The head/tail ablation (§\ref{sec:ablations}) quantifies the effect.
+
+\paragraph{Label mass is concentrated in a handful of classes.}
+Phase 3 has 13 roles, but the dev split is dominated by \textit{Fact}, \textit{ArgumentPetitioner},
+\textit{RatioOfTheDecision} and \textit{ArgumentRespondent}; \textit{Dissent} and
+\textit{PrecedentOverruled} have single-digit support or none at all. Phase 5 has 100 statutes
+with a long tail. This is the single most important fact about the classification phases, and it
+explains why the loss function, not the encoder, turned out to be the lever with the largest
+effect (Section~\ref{sec:results}).
+
+\subsection{Preprocessing decisions}
+
+\paragraph{Tokenizer (Phase 1).} A byte-level BPE vocabulary of 32{,}000 merges was trained on
+the extracted mix with \texttt{min\_frequency}~$=2$ and special tokens
+\texttt{<s>}, \texttt{<pad>}, \texttt{</s>}, \texttt{<unk>}, \texttt{<mask>}. The vocabulary was
+trained on the same corpus the model sees, so no external lexical resource leaks in, and it keeps
+Indian case-citation tokens (\textit{AIR}, \textit{SCC}, \textit{SCR}) intact as frequent merges.
+
+\paragraph{Character-offset alignment (Phase 2).} The critical correctness issue.
+Subword tokenisers silently drop whitespace and normalise Unicode, so a naive
+\texttt{offset\_mapping} round-trip shifts boundaries. Two mechanisms were used:
+(i) a dependency-free tokeniser based on the regular expression \verb#\w+|[^\w\s]# that records
+the exact \texttt{(start, end)} character span of every token in the original string, so offsets
+are never reconstructed; and (ii) a greedy longest-span, non-overlapping resolution pass that
+sorts candidate spans by start offset and then by decreasing length, accepting a span only if it
+begins at or after the end of the last accepted span. Because the offset of a merged entity is
+taken from its first and last constituent tokens, boundary drift cannot accumulate across a
+multi-token entity.
+
+\paragraph{Sentence integrity (Phase 3).} The official test files are pre-segmented into
+sentences, and the evaluator compares lists position by position. The pipeline therefore never
+re-segments: it emits exactly one label per input sentence and asserts
+\texttt{len(predictions) == len(sentences)} before writing the submission.
+
+\paragraph{Long-document windowing (Phases 4 and 6).} For a 512-token encoder, the head/tail
+representation keeps 150--256 words from the beginning (parties, charges, procedural posture)
+and 450--256 words from the end (findings and decree), joined by an explicit \texttt{[SEP]}
+marker. For token-level encoders the split is computed in \emph{tokens} rather than words, so the
+window is exactly filled instead of silently truncated by the tokeniser --- a subtle bug that
+cost one iteration.
+
+\paragraph{Candidate-pool handling (Phase 7).} Query and candidate texts are stored as sentence
+lists and re-joined for retrieval. Two indexes were built: a sublinear TF-IDF index over full
+texts, and a lexical BM25 index over a cleaned token stream (lower-cased alphabetic tokens of
+length $\ge 3$, English stop-words removed) so that citation strings such as
+\textit{Section 302 IPC} survive as retrieval signal.

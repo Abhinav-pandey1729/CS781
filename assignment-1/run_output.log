@@ -1,0 +1,21 @@
+Running pip installs...
+Total cells: 122, Code cells: 38
+Skipping cell 10 (pip install already done)
+
+============================================================
+Running cell 15...
+============================================================
+  Cell 15 completed OK
+
+============================================================
+Running cell 17...
+============================================================
+Loaded 1659083 translation pairs
+  Cell 17 completed OK
+
+============================================================
+Running cell 24...
+============================================================
+Processing hi: 1659083 sentences
+Total tokens: 26344217
+Unique words: 381328

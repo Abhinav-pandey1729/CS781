@@ -1,0 +1,88 @@
+\section{Introduction and Problem Description}
+
+\subsection{Motivation}
+A modern law firm accumulates millions of pages of jurisprudence, statutes and internal
+memoranda. Automating the reading of that material is attractive, but the deployment constraint
+is not cost --- it is confidentiality. Client matters, privileged communications and unfiled case
+material cannot leave the firm's own infrastructure, which rules out sending them to a
+cloud-hosted general-purpose language model. What is required is an \emph{in-house} legal
+language foundation that runs entirely on infrastructure the firm controls, together with
+evidence that this foundation can support the day-to-day capabilities the firm actually needs.
+
+This report describes such a system, built from first principles across seven competition
+phases under a deliberately tight budget: the Phase-1 model must be trained from scratch, must
+contain between 50M and 300M parameters, may not load any pretrained language-model weights,
+and may not use any legal corpus other than the official release. Training had to fit inside
+free-tier GPU sessions (Colab and Kaggle T4/A100 instances), which is itself an architectural
+constraint: checkpoints must be cheap to write, training must be resumable, and the model must be
+small enough that a single epoch over a few hundred million tokens is feasible.
+
+\subsection{The seven tasks}
+Table~\ref{tab:phases} summarises the seven phases, their inputs, outputs and the metric that
+decides each leaderboard position. Every phase shares one submission contract: a file named
+\texttt{prediction.json} placed at the root of \texttt{submission.zip}, containing a prediction
+for every official test identifier and no others.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}cllll@{}}
+\toprule
+\textbf{Phase} & \textbf{Task} & \textbf{Input} & \textbf{Output} & \textbf{Metric} \\
+\midrule
+1 & Legal LM pretraining & 512-word prompt & 128-word continuation & BERTScore F1 \\
+2 & Legal NER (L-NER) & Full judgment & Char. spans + label & Strict Macro-F1 \\
+3 & Rhetorical roles (RR) & Sentence list & 1 label per sentence & Macro-F1 \\
+4 & Judgment prediction & Case text & Binary $\{0,1\}$ & Macro-F1 \\
+5 & Statute identification & Case text & Statute ID set & Macro-F1 \\
+6 & Summarisation & Case text & Generated summary & BERTScore F1 \\
+7 & Prior case retrieval & Query + pool & Top-7 case IDs & Micro-F1@7 \\
+\bottomrule
+\end{tabular}}
+\caption{The seven capstone phases and their official scoring contracts.}
+\label{tab:phases}
+\end{table}
+
+\subsection{Operating constraints shaping the design}
+Six constraints drove almost every technical decision in this report.
+\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item \textbf{Parameter budget.} 50M--300M parameters for the Phase-1 model. This forbids
+      the ``obvious'' solution of adapting a large open checkpoint and forces an explicit
+      trade-off between depth, width and vocabulary size.
+\item \textbf{No pretrained weights} for the foundation model, and no external legal corpora.
+      Everything the model knows about legal language must come from the released corpus.
+\item \textbf{Exact character offsets} in Phase 2. A span that is correct but shifted by one
+      character scores zero, so the tokenisation $\rightarrow$ tagging $\rightarrow$
+      character-offset pipeline matters more than the tagger itself.
+\item \textbf{Extreme label imbalance} in Phases 3 and 5. A handful of rhetorial roles and
+      statutes carry almost all the mass; unweighted cross-entropy drives the macro average
+      towards zero.
+\item \textbf{Very long documents} in Phases 4, 6 and 7, averaging several thousand words,
+      against context windows of a few hundred to a couple of thousand tokens.
+\item \textbf{Efficiency.} Every phase had to be reproducible inside free-tier GPU quotas,
+      which rules out large-scale hyperparameter search and encourages sampling over the corpus
+      rather than exhaustive epochs.
+\end{enumerate}
+
+\subsection{Research questions}
+The experiments were organised around five questions.
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+\item \textbf{RQ1} How much does a purpose-trained 32k byte-level BPE vocabulary help on Indian
+      legal text compared with reusing a general English tokeniser?
+\item \textbf{RQ2} Which data mixture produces the most transferable legal representation, given
+      that the four available sources are wildly unequal in size?
+\item \textbf{RQ3} For sentence-level rhetorical roles, how much of the performance comes from
+      the encoder and how much from modelling discourse sequence and class imbalance?
+\item \textbf{RQ4} For long-document judgment prediction, where is the decision-bearing text
+      actually located, and how cheaply can it be extracted?
+\item \textbf{RQ5} For prior-case retrieval, what is the relative contribution of lexical
+      matching, dense semantic similarity and rank fusion?
+\end{itemize}
+
+\subsection{Scope statement}
+This report covers the seven Codabench phases and the code base that produced the submissions.
+It deliberately does not present a single cherry-picked score without the surrounding experiment
+history, because the grading criteria explicitly reward demonstrated experimentation and honest
+analysis. Section~\ref{sec:limits} therefore documents the places where the implementation fell
+short of the prescribed protocol; it is written to be read, not skimmed.

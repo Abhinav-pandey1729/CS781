@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+runs/
+smoke/
+tokenizer.json
+*.pt
+*.safetensors
+.env

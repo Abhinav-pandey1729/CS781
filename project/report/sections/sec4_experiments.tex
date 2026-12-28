@@ -1,0 +1,92 @@
+\section{Experiments and Implementation Details}
+\label{sec:exp}
+
+\subsection{Compute and training protocol}
+All experiments ran on free-tier GPU sessions (Colab and Kaggle, T4 16GB and A100 40GB). Two
+engineering habits made this workable: every run wrote its artefacts (predictions, zip, log) to
+mounted Drive storage before printing completion, so a disconnected session lost at most one
+cell's work; and every model was checkpointed by validation metric rather than by step count, so
+resuming was a matter of loading the best file. Optimisation used AdamW with decoupled weight
+decay, mixed precision where the GPU allowed it, gradient clipping at 1.0, linear warm-up and
+cosine decay.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+ & \textbf{P1} & \textbf{P2} & \textbf{P3} & \textbf{P4} & \textbf{P5} & \textbf{P7} \\
+\midrule
+Model family & decoder LM & BiLSTM / GPT-2 tagging & BiLSTM over sentences & TF-IDF + linear SVM & OvR linear SVM & TF-IDF / BM25 / dense \\
+Context & 512 tok & 128--256 tok & 64 sentences & head+tail window & 40k features & full text \\
+Peak LR & $3\!\times\!10^{-4}$ & $2\!\times\!10^{-3}$ & $3\!\times\!10^{-5}$ & -- & -- & -- \\
+Epochs / iters & 1 epoch & 20 & 6 & 1 fit & 1 fit & -- \\
+Batch $\times$ accum. & $16\times4$ & 32 & 4 docs & -- & -- & -- \\
+Dropout & 0.0 & 0.3 & 0.3 & -- & -- & -- \\
+Decision rule & $T{=}0.8,p{=}0.9$ & BIO + greedy spans & argmax & SVM + tail rules & sigmoid-free argmax & top-7 + RRF \\
+\bottomrule
+\end{tabular}}
+\caption{Best-performing configuration per phase. Phases 6 and 7 use fine-tuning and
+rank-fusion respectively rather than a trained classifier head; entries left blank are not
+applicable to the fitted-in-one-pass lexical models.}
+\label{tab:hparams}
+\end{table}
+
+\subsection{Local evaluation protocol}
+Because the reference outputs are private, every phase was scored locally on a held-out split
+before submission, using the same metric definition as the leaderboard: Macro-F1 for Phases
+2--5, BERTScore F1 for Phases 1 and 6, and Micro-F1@7 for Phase 7. Two schema checks ran on
+every generated file before zipping: (i) the set of predicted IDs equals the set of official test
+IDs exactly, with no duplicates and no unknown keys; and (ii) value types match the contract ---
+integers for Phases 4 and 5, character offsets with a valid label string for Phase 2, exactly
+seven unique in-pool candidate IDs for Phase 7, and one label per sentence for Phase 3. This
+caught three real submission-breaking bugs: a nested-dictionary layout for Phase 3 (the evaluator
+expects a flat ID $\rightarrow$ label-list map), string-typed labels in Phase 4 (the evaluator
+expects JSON integers), and a Phase-2 file whose entity text did not match the underlying
+character slice.
+
+\subsection{Controlled comparisons}
+\label{sec:ablations}
+Four comparisons isolate the contribution of a single design decision.
+
+\paragraph{Head/tail window versus whole-document truncation (Phase 4).}
+The first 512 tokens of a judgment contain the cause title, the bench and the procedural history,
+but not the decree. Replacing the default head truncation with a head+tail window, and then
+adding explicit verdict-cue rules over the final 300 words, moved local dev Macro-F1 from
+$0.6760$ (linear SVM over full-document TF-IDF) to $0.7099$ (subword TF-IDF over head/tail plus
+tail overrides). The gain is not from a better classifier --- the classifier is the same family
+--- but from presenting the classifier with the part of the document that contains the answer.
+
+\paragraph{Independent sentence classification versus discourse sequence modelling (Phase 3).}
+A sentence-level classifier with inverse-frequency class weights reached $0.30$ dev Macro-F1.
+Adding the 64-sentence BiLSTM sequence model, so that each prediction is conditioned on its
+neighbours, raised this to $0.32$. Adding the five hand-crafted legal cue features raised it
+again to $0.34$. The progression indicates that on this dataset the \emph{context and features}
+contribute more than encoder capacity.
+
+\paragraph{Focal loss versus weighted cross-entropy (Phase 3).}
+Aggressively up-weighting the rare roles (a $5.5\times$ multiplier on
+\textit{RatioOfTheDecision}, $4.5\times$ on \textit{ArgumentRespondent}) was expected to rescue
+the tail classes. It did the opposite: dev Macro-F1 collapsed from $0.30$ to $0.16$ because the
+model began predicting the boosted classes almost everywhere, destroying the high-frequency
+classes without recovering \textit{Dissent} or \textit{PrecedentOverruled}, which have almost no
+support. Moderating the multipliers and mixing focal and plain cross-entropy at 50/50 recovered
+performance to $0.32$ and produced the most balanced per-class profile of the four variants.
+
+\paragraph{Lexical versus dense retrieval (Phase 7).}
+On this benchmark the lexical indexes carry most of the signal. Full-text sublinear TF-IDF and
+BM25 both retrieve plausible candidates because Indian judgments share highly distinctive
+citation and offence vocabulary; a dense bi-encoder over truncated text is competitive but does
+not dominate, and the rank-fusion hybrid is the configuration that combines their strengths.
+The cross-encoder re-ranker improved ordering on a development slice but at a cost that made a
+full test-set sweep impractical inside the session limits.
+
+\subsection{Submission discipline}
+The brief mandates at least four submissions in Phase 1 and six in Phases 2--7, with the
+constraint that the six cannot be one method at six learning rates. The packaged artefacts per
+phase were: Phase 1, six (four architectures plus two decoding/data-mixture variants); Phase 2,
+nine (four neural taggers, one symbolic tagger, plus fold-combination and post-processing
+variants); Phase 3, ten; Phase 4, thirteen; Phase 5, four; Phase 6, six; Phase 7, seven.
+Phase 5 is short of the six-submission minimum and is discussed in §\ref{sec:limits}.

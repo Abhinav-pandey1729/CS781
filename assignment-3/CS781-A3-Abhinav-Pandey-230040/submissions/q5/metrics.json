@@ -1,0 +1,7 @@
+{
+  "correctness_max_abs_diff": 4.76837158203125e-07,
+  "builtin_held_out_ppl": 3.3080397136046887e+21,
+  "scratch_held_out_ppl": 6.668091686318494e+21,
+  "builtin_seconds_per_step": 0.07809033393859863,
+  "scratch_seconds_per_step": 0.004950857162475586
+}
